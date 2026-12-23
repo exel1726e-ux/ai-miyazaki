@@ -8,7 +8,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 W, H, FPS, DUR = 1080, 1920, 30, 15
 FONT = "/usr/share/fonts/opentype/ipafont-gothic/ipag.ttf"
-PHOTO = sys.argv[1]
+GUARD = Path(sys.argv[1])  # 添付映像から切り出したコマ（g001.png〜）
 OUT = Path(sys.argv[2])
 FRAMES = Path(sys.argv[3])
 
@@ -157,30 +157,24 @@ def scene3(t):  # 5-10s 解決
     return img
 
 
-def circle_photo(size):
-    ph = Image.open(PHOTO).convert("RGBA")
-    w, h = ph.size
-    side = min(w, h)
-    # 顔が写る上寄りを正方形に切り出す
-    top = int(h * 0.04)
-    ph = ph.crop(((w - side) // 2, top, (w - side) // 2 + side, top + side)).resize((size, size), Image.LANCZOS)
+def circle_frame(size, t):
+    """添付映像のコマを、字幕の出る下部を除いた正方形で切り出して円形にする。"""
+    n = len(list(GUARD.glob("g*.png")))
+    idx = min(n, max(1, int(t * FPS) + 1))
+    ph = Image.open(GUARD / f"g{idx:03d}.png").convert("RGBA")
+    ph = ph.crop((10, 60, 710, 760)).resize((size, size), Image.LANCZOS)
     mask = Image.new("L", (size, size), 0)
     ImageDraw.Draw(mask).ellipse((0, 0, size - 1, size - 1), fill=255)
     ph.putalpha(mask)
     return ph
 
 
-_photo = {}
-
-
 def scene4(t):  # 10-13s 人柄
     img = bg(LIGHT)
     size = 520
-    if size not in _photo:
-        _photo[size] = circle_photo(size)
     p = prog(t, 0.0, 0.5)
     s = 0.7 + 0.3 * ease_back(p)
-    ph = _photo[size]
+    ph = circle_frame(size, t)
     if s != 1:
         ph = ph.resize((int(size * s), int(size * s)), Image.LANCZOS)
     if p < 1:
@@ -215,8 +209,7 @@ def scene5(t):  # 13-15s CTA
     rrect(img, (140, 1110, 940, 1300), 44, (6, 199, 85), alpha=ease_out(p))
     text(img, W / 2, 1205, "LINEで相談", 92, WHITE, alpha=ease_out(p), scale=pulse)
     p = prog(t, 1.1, 0.4)
-    text(img, W / 2, 1440, "電話 080-4039-1726", 60, WHITE, alpha=ease_out(p), bold=False)
-    text(img, W / 2, 1530, "宮崎・都城 地元密着", 48, LIGHT, alpha=ease_out(p), bold=False)
+    text(img, W / 2, 1440, "宮崎・都城 地元密着", 52, LIGHT, alpha=ease_out(p), bold=False)
     return img
 
 
