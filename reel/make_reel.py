@@ -19,8 +19,8 @@ FONT = "/usr/share/fonts/opentype/ipafont-gothic/ipag.ttf"
 BRAND = (31, 122, 83)
 WHITE = (255, 255, 255)
 LINE_GREEN = (6, 199, 85)
-CTA_AT = 13.2   # CTAを出し始める秒（映像の「保存して試してみてね」字幕と入れ替える）
-TAG_OUT = 13.2  # ブランド表示を消す秒
+CTA_AT = 12.8   # CTAを出し始める秒（最後の字幕「保存して試してみてね」は残し、その上に出す）
+TAG_OUT = 12.8  # ブランド表示を消す秒
 
 
 def clamp(x):
@@ -72,15 +72,14 @@ def overlay(t):
     a = ease_out((t - 0.3) / 0.4) * (1 - ease_out((t - (TAG_OUT - 0.3)) / 0.3))
     rrect(img, (250, 1335, 830, 1415), 40, BRAND, alpha=a * 0.95)
     text(img, W / 2, 1375, "AIビジネスサポート宮崎", 40, WHITE, alpha=a)
-    # CTA（字幕の位置を覆う）
+    # CTA（最後の字幕の上に出す。字幕は隠さない）
     p = (t - CTA_AT) / 0.4
     if p > 0:
         e = ease_out(p)
-        # 元字幕を隠す下地
-        rrect(img, (60, 1385, 1020, 1640), 44, (16, 36, 26), alpha=e)
-        text(img, W / 2, 1460, "初回相談 無料", 84, (255, 214, 77), alpha=e, scale=0.85 + 0.15 * ease_back(p))
-        rrect(img, (170, 1520, 910, 1610), 45, LINE_GREEN, alpha=e)
-        text(img, W / 2, 1565, "LINEで相談", 56, WHITE, alpha=e)
+        rrect(img, (60, 1130, 1020, 1390), 44, (16, 36, 26), alpha=e * 0.95)
+        text(img, W / 2, 1210, "初回相談 無料", 84, (255, 214, 77), alpha=e, scale=0.85 + 0.15 * ease_back(p))
+        rrect(img, (170, 1272, 910, 1362), 45, LINE_GREEN, alpha=e)
+        text(img, W / 2, 1317, "LINEで相談", 56, WHITE, alpha=e)
     return img
 
 
