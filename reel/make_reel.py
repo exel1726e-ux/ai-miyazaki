@@ -8,7 +8,8 @@ from PIL import Image, ImageDraw, ImageFont
 
 W, H, FPS, DUR = 1080, 1920, 30, 15
 FONT = "/usr/share/fonts/opentype/ipafont-gothic/ipag.ttf"
-GUARD = Path(sys.argv[1])  # 添付映像から切り出したコマ（g001.png〜）
+GUARD = Path(sys.argv[1])  # 添付映像の10〜13秒のコマ（g001.png〜）
+HOOK = Path(sys.argv[4])  # 添付映像の冒頭のコマ（g001.png〜）
 OUT = Path(sys.argv[2])
 FRAMES = Path(sys.argv[3])
 
@@ -90,23 +91,26 @@ def blend(a, b, k):
 
 
 # ---------- 各シーン ----------
-def scene1(t):  # 0-2s フック
-    img = bg(DARK)
-    # 日報の山（紙の束）
-    for i in range(5):
-        p = prog(t, 0.05 + i * 0.07, 0.3)
-        y = 620 + i * -26
-        x0 = 300 + (i % 2) * 16
-        rrect(img, (x0, y - 150 * ease_out(p) + 150, x0 + 480, y + 150), 18,
-              (245, 245, 240), alpha=ease_out(p))
-        for j in range(4):
-            rrect(img, (x0 + 40, y - 90 + j * 46 + 150 * (1 - ease_out(p)), x0 + 440 - (j % 2) * 90,
-                        y - 78 + j * 46 + 150 * (1 - ease_out(p))), 6, (190, 200, 195), alpha=ease_out(p))
-    p1 = prog(t, 0.25, 0.4)
-    text(img, W / 2, 1010, "日報の集計、", 108, WHITE, alpha=ease_out(p1), dy=40 * (1 - ease_out(p1)))
-    p2 = prog(t, 0.55, 0.4)
+def hook_frame(t):
+    n = len(list(HOOK.glob("g*.png")))
+    idx = min(n, max(1, int(t * FPS) + 1))
+    return Image.open(HOOK / f"g{idx:03d}.png").convert("RGBA").resize((W, H), Image.LANCZOS)
+
+
+def scene1(t):  # 0-2s フック（添付映像）
+    img = hook_frame(t)
+    # 映像に焼き込まれた字幕（y=1440〜1560付近）を隠す暗いパネル。上端はなだらかに。
+    panel = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(panel)
+    for y in range(1230, 1380):
+        d.line((0, y, W, y), fill=DARK + (int(255 * (y - 1230) / 150),))
+    d.rectangle((0, 1380, W, H), fill=DARK + (255,))
+    img.alpha_composite(panel)
+    p1 = prog(t, 0.15, 0.4)
+    text(img, W / 2, 1445, "日報の集計、", 92, WHITE, alpha=ease_out(p1), dy=40 * (1 - ease_out(p1)))
+    p2 = prog(t, 0.5, 0.4)
     s = 0.85 + 0.15 * ease_back(p2)
-    text(img, W / 2, 1180, "まだ手作業ですか？", 98, YELLOW, alpha=ease_out(p2), scale=s)
+    text(img, W / 2, 1560, "まだ手作業ですか？", 86, YELLOW, alpha=ease_out(p2), scale=s)
     return img
 
 
